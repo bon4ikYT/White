@@ -1,6 +1,6 @@
 {
   "name": "white-browser",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "White — a premium custom web browser",
   "main": "main.js",
   "author": "",
@@ -13,6 +13,13 @@
   "build": {
     "appId": "com.white.browser",
     "productName": "White",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "bon4ikYT",
+        "repo": "White"
+      }
+    ],
     "directories": {
       "output": "dist"
     },
