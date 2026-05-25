@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings – White</title>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: #0a0e1a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 40px 60px;
+      overflow-y: auto;
+    }
+
+    h1 {
+      font-size: 2.2em;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    h1 i { color: #6366f1; }
+
+    .subtitle {
+      color: rgba(255,255,255,0.4);
+      font-size: 14px;
+      margin-bottom: 40px;
+    }
+
+    .settings-group {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+      backdrop-filter: blur(30px);
+      -webkit-backdrop-filter: blur(30px);
+    }
+
+    .settings-group h2 {
+      font-size: 1.1em;
+      font-weight: 600;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #a5b4fc;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .setting-row:last-child { border-bottom: none; }
+
+    .setting-label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .setting-label span {
+      font-size: 15px;
+      font-weight: 500;
+    }
+    .setting-label small {
+      font-size: 12px;
+      color: rgba(255,255,255,0.35);
+    }
+
+    .color-picker-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: 2px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      width: 44px;
+      height: 44px;
+      cursor: pointer;
+      background: transparent;
+      padding: 2px;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+    input[type="color"]::-webkit-color-swatch { border-radius: 6px; border: none; }
+
+    .color-hex {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: #e2e8f0;
+      font-family: 'Fira Code', monospace;
+      font-size: 13px;
+      width: 90px;
+      outline: none;
+    }
+    .color-hex:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 2px rgba(99,102,241,0.2);
+    }
+
+    select {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      padding: 10px 16px;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      outline: none;
+      min-width: 180px;
+    }
+    select:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 2px rgba(99,102,241,0.2);
+    }
+    select option {
+      background: #1e293b;
+      color: #e2e8f0;
+    }
+
+    .save-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 16px 60px;
+      background: rgba(10, 14, 26, 0.9);
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 10px 28px;
+      border-radius: 10px;
+      border: none;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: #6366f1;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #4f46e5;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 15px rgba(99,102,241,0.4);
+    }
+    .btn-ghost {
+      background: rgba(255,255,255,0.06);
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .btn-ghost:hover {
+      background: rgba(255,255,255,0.1);
+    }
+
+    /* Switch Style */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(255,255,255,0.1);
+      transition: .4s;
+      border-radius: 24px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+    input:checked + .slider { background-color: #6366f1; }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #22c55e;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: all 0.3s;
+      z-index: 999;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <h1><i class="ph ph-gear"></i> Settings</h1>
+  <p class="subtitle">Customize your White browser experience</p>
+
+  <!-- Search Engine -->
+  <div class="settings-group">
+    <h2 id="title-search"><i class="ph ph-magnifying-glass"></i> Search</h2>
+    <div class="setting-row">
+      <div class="setting-label">
+        <span id="label-search-engine">Default Search Engine</span>
+        <small id="small-search-engine">Used when you type in the address bar</small>
+      </div>
+      <select id="search-engine">
+        <option value="google">Google</option>
+        <option value="bing">Bing</option>
+        <option value="yandex">Yandex</option>
+        <option value="duckduckgo">DuckDuckGo</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Appearance -->
+  <div class="settings-group">
+    <h2 id="title-appearance"><i class="ph ph-palette"></i> Appearance</h2>
+    <div class="setting-row">
+      <div class="setting-label">
+        <span id="label-lang">Language</span>
+      </div>
+      <select id="language">
+        <option value="en">English</option>
+        <option value="uk">Українська</option>
+        <option value="ru">Русский</option>
+        <option value="pl">Polski</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="es">Español</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">
+        <span id="label-theme-color">Browser Theme Color</span>
+        <small id="small-theme-color">Background color of the browser chrome</small>
+      </div>
+      <div class="color-picker-wrap">
+        <input type="color" id="theme-color" value="#0a0e1a">
+        <input type="text" class="color-hex" id="theme-color-hex" value="#0a0e1a">
+      </div>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">
+        <span id="label-neon-color">Hacker Mode Accent Color</span>
+        <small id="small-neon-color">Glow color used in Neon / Hacker mode</small>
+      </div>
+      <div class="color-picker-wrap">
+        <input type="color" id="neon-color" value="#00ff00">
+        <input type="text" class="color-hex" id="neon-color-hex" value="#00ff00">
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy & Session -->
+  <div class="settings-group">
+    <h2 id="title-privacy"><i class="ph ph-shield-check"></i> Privacy & Session</h2>
+    <div class="setting-row">
+      <div class="setting-label">
+        <span id="label-save-tabs">Save Tabs on Exit</span>
+        <small id="small-save-tabs">Restore your open tabs when you restart White</small>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="save-tabs">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">
+        <span id="label-enable-cookies">Enable Persistent Cookies</span>
+        <small id="small-enable-cookies">Allow websites to remember you (login sessions, etc.)</small>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="enable-cookies">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">
+        <span id="label-dnt">Do Not Track (DNT)</span>
+        <small id="small-dnt">Send Global Privacy Control headers to websites</small>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="dnt">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">
+        <span id="label-anti-spy">Built-in Anti-Spy</span>
+        <small id="small-anti-spy">Block known trackers and analytics scripts (Google, Facebook, etc.)</small>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="anti-spy">
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- About -->
+  <div class="settings-group">
+    <h2 id="title-about"><i class="ph ph-info"></i> About</h2>
+    <div class="setting-row">
+      <div class="setting-label">
+        <span>White Browser</span>
+        <small id="small-version">Version 1.0.0 · Built with Electron + Chromium</small>
+      </div>
+    </div>
+  </div>
+
+  <div style="height: 80px;"></div>
+
+  <div class="save-bar">
+    <button class="btn btn-ghost" id="reset-btn">Reset to Defaults</button>
+    <button class="btn btn-primary" id="save-btn"><i class="ph ph-floppy-disk"></i> Save Settings</button>
+  </div>
+
+  <div class="toast" id="toast">Settings saved!</div>
+
+  <script src="translations.js"></script>
+  <script>
+    const searchEngine = document.getElementById('search-engine');
+    const themeColor = document.getElementById('theme-color');
+    const themeColorHex = document.getElementById('theme-color-hex');
+    const neonColor = document.getElementById('neon-color');
+    const neonColorHex = document.getElementById('neon-color-hex');
+    const saveTabs = document.getElementById('save-tabs');
+    const enableCookies = document.getElementById('enable-cookies');
+    const dntCheckbox = document.getElementById('dnt');
+    const antiSpyCheckbox = document.getElementById('anti-spy');
+    const languageSelect = document.getElementById('language');
+
+    // Load saved settings
+    const saved = JSON.parse(localStorage.getItem('white_settings') || '{}');
+    if (saved.searchEngine) searchEngine.value = saved.searchEngine;
+    if (saved.themeColor) {
+      themeColor.value = saved.themeColor;
+      themeColorHex.value = saved.themeColor;
+    }
+    if (saved.neonColor) {
+      neonColor.value = saved.neonColor;
+      neonColorHex.value = saved.neonColor;
+    }
+    if (saved.lang) languageSelect.value = saved.lang;
+    
+    saveTabs.checked = saved.saveTabs !== false; // default true
+    enableCookies.checked = saved.enableCookies !== false; // default true
+    dntCheckbox.checked = saved.doNotTrack !== false; // default true
+    antiSpyCheckbox.checked = saved.blockTrackers !== false; // default true
+
+    function updateLanguage() {
+      try {
+        const lang = languageSelect.value;
+        if (!window.translations || !window.translations[lang]) return;
+        const t = window.translations[lang];
+      
+      const el = (id) => document.getElementById(id);
+      
+      if (document.querySelector('h1')) document.querySelector('h1').innerHTML = `<i class="ph ph-gear"></i> ${t.settings}`;
+      if (document.querySelector('.subtitle')) document.querySelector('.subtitle').innerText = t.settingsSubtitle;
+      
+      if (el('title-search')) el('title-search').innerHTML = `<i class="ph ph-magnifying-glass"></i> ${t.search}`;
+      if (el('label-search-engine')) el('label-search-engine').innerText = t.defaultSearchEngine;
+      if (el('small-search-engine')) el('small-search-engine').innerText = t.usedWhenType;
+      
+      if (el('title-appearance')) el('title-appearance').innerHTML = `<i class="ph ph-palette"></i> ${t.appearance}`;
+      if (el('label-lang')) el('label-lang').innerText = t.lang;
+      if (el('label-theme-color')) el('label-theme-color').innerText = t.themeColor;
+      if (el('small-theme-color')) el('small-theme-color').innerText = t.chromeBg;
+      if (el('label-neon-color')) el('label-neon-color').innerText = t.hackerModeColor;
+      if (el('small-neon-color')) el('small-neon-color').innerText = t.glowColor;
+      
+      if (el('title-privacy')) el('title-privacy').innerHTML = `<i class="ph ph-shield-check"></i> ${t.privacy}`;
+      if (el('label-save-tabs')) el('label-save-tabs').innerText = t.saveTabs;
+      if (el('small-save-tabs')) el('small-save-tabs').innerText = t.restoreTabs;
+      if (el('label-enable-cookies')) el('label-enable-cookies').innerText = t.enableCookies;
+      if (el('small-enable-cookies')) el('small-enable-cookies').innerText = t.allowCookies;
+      if (el('label-dnt')) el('label-dnt').innerText = t.privacyDnt;
+      if (el('small-dnt')) el('small-dnt').innerText = t.privacyDntDesc;
+      if (el('label-anti-spy')) el('label-anti-spy').innerText = t.privacyAntiSpy;
+      if (el('small-anti-spy')) el('small-anti-spy').innerText = t.privacyAntiSpyDesc;
+      
+      if (el('title-about')) el('title-about').innerHTML = `<i class="ph ph-info"></i> ${t.about}`;
+      if (el('small-version')) el('small-version').innerText = t.version;
+      
+      if (el('reset-btn')) el('reset-btn').innerText = t.reset;
+      if (el('save-btn')) el('save-btn').innerHTML = `<i class="ph ph-floppy-disk"></i> ${t.save}`;
+      if (el('toast')) el('toast').innerText = t.saved;
+      } catch (e) {
+        console.error("Translation error in settings.html:", e);
+      }
+    }
+
+    languageSelect.addEventListener('change', updateLanguage);
+    updateLanguage();
+
+    // Sync color picker <-> hex input
+    themeColor.addEventListener('input', () => { themeColorHex.value = themeColor.value; });
+    themeColorHex.addEventListener('input', () => { themeColor.value = themeColorHex.value; });
+    neonColor.addEventListener('input', () => { neonColorHex.value = neonColor.value; });
+    neonColorHex.addEventListener('input', () => { neonColor.value = neonColorHex.value; });
+
+    // Save
+    document.getElementById('save-btn').addEventListener('click', () => {
+      const settings = {
+        searchEngine: searchEngine.value,
+        themeColor: themeColor.value,
+        neonColor: neonColor.value,
+        saveTabs: saveTabs.checked,
+        enableCookies: enableCookies.checked,
+        doNotTrack: dntCheckbox.checked,
+        blockTrackers: antiSpyCheckbox.checked,
+        lang: languageSelect.value
+      };
+      localStorage.setItem('white_settings', JSON.stringify(settings));
+
+      // Notify main process to apply privacy settings
+      if (window.browserAPI && window.browserAPI.updatePrivacySettings) {
+        window.browserAPI.updatePrivacySettings({
+          doNotTrack: settings.doNotTrack,
+          blockTrackers: settings.blockTrackers
+        });
+      }
+
+      // Show toast
+      const toast = document.getElementById('toast');
+      const t = (window.translations && window.translations[languageSelect.value]) || (window.translations && window.translations.en);
+      toast.innerText = t.saved;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    });
+
+    // Reset
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      searchEngine.value = 'google';
+      themeColor.value = '#0a0e1a';
+      themeColorHex.value = '#0a0e1a';
+      neonColor.value = '#00ff00';
+      neonColorHex.value = '#00ff00';
+      saveTabs.checked = true;
+      enableCookies.checked = true;
+      dntCheckbox.checked = true;
+      antiSpyCheckbox.checked = true;
+      languageSelect.value = 'en';
+      localStorage.removeItem('white_settings');
+      updateLanguage();
+      
+      if (window.browserAPI && window.browserAPI.updatePrivacySettings) {
+        window.browserAPI.updatePrivacySettings({ doNotTrack: true, blockTrackers: true });
+      }
+      
+      const toast = document.getElementById('toast');
+      toast.textContent = 'Settings reset!';
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    });
+  </script>
+  <script>
+    // Apply dynamic background to settings
+    function applySettingsTheme() {
+      const saved = JSON.parse(localStorage.getItem('white_settings') || '{}');
+      if (saved.themeColor) {
+        const themeColor = saved.themeColor;
+        const bgColor = adjustBrightness(themeColor, -20);
+        document.body.style.background = bgColor;
+        
+        const contrastText = getContrastColor(bgColor);
+        document.body.style.color = contrastText;
+        document.querySelectorAll('h1, h2').forEach(el => el.style.color = contrastText);
+        document.querySelectorAll('.subtitle, .setting-label small').forEach(el => el.style.color = contrastText + '80');
+        
+        // Buttons and icons 50% BRIGHTER
+        const accentColor = adjustBrightness(themeColor, 50);
+        document.querySelectorAll('h1 i, .settings-group h2, .btn-primary').forEach(el => {
+           if (el.classList.contains('btn-primary')) {
+             el.style.background = accentColor;
+           } else {
+             el.style.color = accentColor;
+           }
+        });
+      }
+    }
+
+    function adjustBrightness(hex, percent) {
+      hex = hex.replace(/^#/, '');
+      if (hex.length === 3) hex = hex.split('').map(s => s + s).join('');
+      let r = parseInt(hex.substring(0, 2), 16), g = parseInt(hex.substring(2, 4), 16), b = parseInt(hex.substring(4, 6), 16);
+      const factor = 1 + (percent / 100);
+      r = Math.max(0, Math.min(255, Math.floor(r * factor)));
+      g = Math.max(0, Math.min(255, Math.floor(g * factor)));
+      b = Math.max(0, Math.min(255, Math.floor(b * factor)));
+      return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+    }
+
+    function getContrastColor(hex) {
+      hex = hex.replace(/^#/, '');
+      if (hex.length === 3) hex = hex.split('').map(s => s + s).join('');
+      const r = parseInt(hex.substring(0, 2), 16), g = parseInt(hex.substring(2, 4), 16), b = parseInt(hex.substring(4, 6), 16);
+      const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+      return (yiq >= 128) ? '#1a1a2e' : '#ffffff';
+    }
+
+    applySettingsTheme();
+    window.addEventListener('storage', (e) => { if (e.key === 'white_settings') applySettingsTheme(); });
+  </script>
+</body>
+</html>

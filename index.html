@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>White Browser</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Include Phosphor Icons for beautiful sleek icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+
+<body>
+  <!-- Custom Titlebar -->
+  <div id="titlebar">
+    <div id="drag-region">
+      <div class="logo">
+        <img src="logo_int.png" alt="Logo" style="width: 32px; height: 32px; border-radius: 6px; margin-right: 12px;"> 
+        <span style="font-size: 16px; font-weight: 700; letter-spacing: 0.5px;">White</span>
+      </div>
+    </div>
+    <div class="window-controls">
+      <button class="win-btn" id="min-btn"><i class="ph ph-minus"></i></button>
+      <button class="win-btn" id="max-btn"><i class="ph ph-square"></i></button>
+      <button class="win-btn close" id="close-btn"><i class="ph ph-x"></i></button>
+    </div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div id="tab-bar">
+    <div id="tabs-container">
+      <!-- Tabs will be injected here -->
+    </div>
+    <button id="new-tab-btn" title="New Tab"><i class="ph ph-plus"></i></button>
+  </div>
+
+  <!-- Toolbar -->
+  <div id="toolbar">
+    <div class="nav-controls">
+      <button class="nav-btn" id="back-btn" type="button" title="Back"><i class="ph ph-caret-left"></i></button>
+      <button class="nav-btn" id="fwd-btn" type="button" title="Forward"><i class="ph ph-caret-right"></i></button>
+      <button class="nav-btn" id="reload-btn" type="button" title="Reload"><i class="ph ph-arrows-clockwise"></i></button>
+    </div>
+
+    <div class="url-bar-container">
+      <i class="ph ph-magnifying-glass search-icon"></i>
+      <input type="text" id="url-bar" placeholder="Search or type URL" autocomplete="off">
+      <div id="search-suggestions" class="search-suggestions hidden"></div>
+    </div>
+
+    <div class="toolbar-menu-wrap">
+      <button class="nav-btn" id="toolbar-menu-btn" title="Menu" type="button"><i class="ph ph-dots-three-outline-vertical"></i></button>
+      <div id="toolbar-menu" class="toolbar-dropdown hidden">
+        <button class="toolbar-menu-item" id="update-btn" type="button"><i class="ph ph-sparkles"></i><span>What's New</span></button>
+        <button class="toolbar-menu-item" id="incognito-btn" type="button"><i class="ph ph-mask-happy"></i><span>Anonymous Window</span></button>
+        <button class="toolbar-menu-item" id="history-btn" type="button"><i class="ph ph-clock-counter-clockwise"></i><span>History</span></button>
+        <button class="toolbar-menu-item" id="download-btn" type="button"><i class="ph ph-download-simple"></i><span>Downloads</span></button>
+        <button class="toolbar-menu-item" id="password-btn" type="button"><i class="ph ph-key"></i><span>Passwords</span></button>
+        <button class="toolbar-menu-item" id="settings-btn" type="button"><i class="ph ph-gear"></i><span>Settings</span></button>
+        <button class="toolbar-menu-item hidden" id="media-btn" type="button" style="display: none;"><i class="ph ph-music-notes"></i><span>Media</span></button>
+        <div class="toolbar-menu-divider"></div>
+        <button class="toolbar-menu-item" id="neon-mode-btn" type="button"><i class="ph-fill ph-lightning"></i><span>Hacker Mode</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zoom Indicator -->
+  <div id="zoom-popup" class="zoom-popup hidden">
+    <span id="zoom-percent">100%</span>
+    <div class="zoom-controls">
+      <button id="zoom-out-btn"><i class="ph ph-minus"></i></button>
+      <button id="zoom-in-btn"><i class="ph ph-plus"></i></button>
+    </div>
+    <button id="zoom-reset-btn">Reset</button>
+  </div>
+
+  <!-- Media Controls Popup -->
+  <div id="media-popup" class="zoom-popup hidden" style="top: 80px; right: 20px; flex-direction: column; align-items: stretch; width: 320px; padding: 16px; z-index: 21000; box-shadow: 0 15px 50px rgba(0,0,0,0.8);">
+    <h3 style="margin: 0 0 12px 0; font-size: 15px; display: flex; align-items: center; gap: 8px; color: #fff;">
+      <i class="ph ph-play-circle" style="color: var(--accent-color); font-size: 20px;"></i> Now Playing
+    </h3>
+    <div id="media-list" style="display: flex; flex-direction: column; gap: 10px; max-height: 400px; overflow-y: auto;">
+      <!-- Items will be injected here -->
+    </div>
+  </div>
+
+  <!-- Webviews Container -->
+  <div id="views-container">
+    <!-- Webviews will be injected here -->
+  </div>
+
+  <!-- Password Manager Modal -->
+  <div id="password-modal" class="modal-overlay hidden">
+    <div class="modal-content">
+      <div class="modal-icon"><i class="ph-fill ph-key"></i></div>
+      <h2 id="modal-title">Save Password?</h2>
+      <p id="modal-desc">Would you like White to remember your credentials for this site?</p>
+      
+      <div class="modal-creds">
+        <div class="cred-row">
+          <i class="ph ph-user"></i>
+          <span id="modal-user">user@example.com</span>
+        </div>
+        <div class="cred-row">
+          <i class="ph ph-lock"></i>
+          <span>••••••••</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="password-save-btn" class="btn-save">Save Password</button>
+        <div class="no-btn-group">
+          <button id="password-no-btn" class="btn-no">No, thanks</button>
+          <button id="password-snooze-btn" class="btn-snooze"><i class="ph ph-caret-down"></i></button>
+          <div id="no-options-menu" class="no-options hidden">
+            <button data-action="15m">Don't remind for 15 min</button>
+            <button data-action="custom">Custom time...</button>
+            <button data-action="never">Never on this site</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="translations.js"></script>
+  <!-- Update Modal -->
+  <div id="update-modal" class="modal-overlay hidden">
+    <div class="modal-content update-content">
+      <div class="update-header">
+        <i class="ph ph-rocket-launch"></i>
+        <h2 id="update-title">White 1.1.0: New Era</h2>
+      </div>
+      <div class="update-body">
+        <div class="update-section">
+          <h3 id="update-section-design">💎 Premium Design</h3>
+          <ul>
+            <li id="update-design-1">Dynamic themes (+50% brightness)</li>
+            <li id="update-design-2">Unified UI & No Stripes</li>
+            <li id="update-design-3">Wow Animations & 32px Logo</li>
+          </ul>
+        </div>
+        <div class="update-section">
+          <h3 id="update-section-privacy">🔒 Privacy</h3>
+          <ul>
+            <li id="update-privacy-1">Quick Incognito Mode</li>
+            <li id="update-privacy-2">Windows Taskbar Icon Fix</li>
+          </ul>
+        </div>
+      </div>
+      <button class="btn-primary" id="close-update-btn">Awesome!</button>
+    </div>
+  </div>
+  
+  <script src="renderer.js"></script>
+</body>
+
+</html>

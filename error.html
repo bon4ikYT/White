@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Aw, Snap!</title>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      height: 100vh;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .bg-glow {
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(99,102,241,0.15) 0%, rgba(0,0,0,0) 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 0;
+    }
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 500px;
+      background: rgba(255,255,255,0.03);
+      padding: 50px;
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.05);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+      transition: all 0.3s;
+    }
+    i.main-icon {
+      font-size: 80px;
+      color: #818cf8;
+      margin-bottom: 20px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    i.main-icon:hover {
+      color: #6366f1;
+      transform: scale(1.1) rotate(10deg);
+    }
+    h1 {
+      font-size: 32px;
+      margin: 0 0 10px 0;
+      font-weight: 600;
+      color: #fff;
+    }
+    p {
+      color: #94a3b8;
+      font-size: 16px;
+      line-height: 1.5;
+      margin: 0 0 20px 0;
+    }
+    .url-display {
+      font-weight: 600;
+      color: #a5b4fc;
+      word-break: break-all;
+    }
+    .error-code {
+      font-family: monospace;
+      background: rgba(0,0,0,0.3);
+      padding: 8px 12px;
+      border-radius: 8px;
+      color: #ef4444;
+      font-size: 14px;
+      margin-bottom: 30px;
+      display: inline-block;
+    }
+    .btn-group {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary {
+      background: #6366f1;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #4f46e5;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(99,102,241,0.3);
+    }
+    .btn-ghost {
+      background: rgba(255,255,255,0.05);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .btn-ghost:hover {
+      background: rgba(255,255,255,0.1);
+    }
+    
+    #report-modal {
+      display: none;
+      margin-top: 20px;
+      text-align: left;
+      background: rgba(0,0,0,0.2);
+      padding: 20px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    textarea {
+      width: 100%;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      color: white;
+      padding: 12px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 80px;
+      margin-bottom: 15px;
+      box-sizing: border-box;
+      outline: none;
+    }
+    textarea:focus {
+      border-color: #6366f1;
+    }
+
+    /* Minigame Styles */
+    #minigame-container {
+      display: none;
+      margin-top: 20px;
+    }
+    canvas {
+      background: rgba(0,0,0,0.5);
+      border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+    }
+    #score-board {
+      font-size: 18px;
+      font-weight: bold;
+      color: #a5b4fc;
+      margin-bottom: 10px;
+    }
+    .hint {
+      font-size: 12px;
+      color: rgba(255,255,255,0.4);
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <div class="container" id="main-container">
+    <i class="ph ph-warning-octagon main-icon" title="Click me if you are bored!" onclick="startMinigame()"></i>
+    <h1 id="title">Aw, Snap!</h1>
+    <p id="desc-container"><span id="desc-text">The site at</span> <span class="url-display" id="err-url">this URL</span> <span id="desc-suffix">refused to connect or is unreachable.</span></p>
+    
+    <div class="error-code"><span id="err-code">ERR_CONNECTION_FAILED</span></div>
+    
+    <div class="btn-group" id="main-btns">
+      <button class="btn-primary" id="reload-btn"><i class="ph ph-arrows-clockwise"></i> Reload Page</button>
+      <button class="btn-ghost" id="report-btn" onclick="showReport()"><i class="ph ph-bug"></i> Report Bug</button>
+    </div>
+    
+    <div id="report-modal">
+      <h3 id="report-title" style="margin:0 0 10px 0; color:#fff; font-size: 16px;"><i class="ph ph-telegram-logo"></i> Send to Support</h3>
+      <textarea id="user-msg" placeholder="Describe what happened (optional)..."></textarea>
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button class="btn-ghost" id="cancel-btn" style="padding: 8px 16px; font-size:13px;" onclick="hideReport()">Cancel</button>
+        <button class="btn-primary" id="send-btn" style="padding: 8px 16px; font-size:13px;" onclick="sendReport()"><i class="ph ph-paper-plane-right"></i> Send</button>
+      </div>
+    </div>
+
+    <!-- Minigame UI -->
+    <div id="minigame-container">
+      <div id="score-board">Score: 0</div>
+      <canvas id="gameCanvas" width="400" height="300"></canvas>
+      <div class="hint" id="game-hint">Use Arrow Keys or WASD to catch the bugs!</div>
+      <button class="btn-ghost" id="close-game-btn" style="margin: 15px auto 0;" onclick="stopMinigame()">Close Game</button>
+    </div>
+
+  </div>
+
+  <script src="translations.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const errCode = params.get('code');
+    const errDesc = params.get('desc');
+    const targetUrl = params.get('url');
+
+    // Localization
+    const savedSettings = JSON.parse(localStorage.getItem('white_settings') || '{}');
+    const lang = savedSettings.lang || 'en';
+    const t = (window.translations && window.translations[lang]) ? window.translations[lang] : window.translations.en;
+
+    document.title = t.errorTitle;
+    document.getElementById('title').innerText = t.errorTitle;
+    document.getElementById('desc-text').innerText = t.errorDesc.split('.')[0] + ': ';
+    document.getElementById('desc-suffix').innerText = ''; // Simplified for localization
+    document.getElementById('reload-btn').innerHTML = `<i class="ph ph-arrows-clockwise"></i> ${t.errorReload}`;
+    document.getElementById('report-btn').innerHTML = `<i class="ph ph-bug"></i> ${t.errorReport}`;
+    document.getElementById('report-title').innerHTML = `<i class="ph ph-telegram-logo"></i> ${t.errorSendToSupport}`;
+    document.getElementById('user-msg').placeholder = t.errorPlaceholder;
+    document.getElementById('cancel-btn').innerText = t.errorCancel;
+    document.getElementById('send-btn').innerHTML = `<i class="ph ph-paper-plane-right"></i> ${t.errorSend}`;
+    document.getElementById('game-hint').innerText = t.errorGameHint;
+    document.getElementById('close-game-btn').innerText = t.errorCloseGame;
+
+    if (errCode) document.getElementById('err-code').innerText = errCode;
+    if (targetUrl) document.getElementById('err-url').innerText = targetUrl;
+    
+    document.getElementById('reload-btn').onclick = () => {
+      if (targetUrl) window.location.href = targetUrl;
+    };
+
+    function showReport() {
+      document.getElementById('main-btns').style.display = 'none';
+      document.getElementById('report-modal').style.display = 'block';
+    }
+
+    function hideReport() {
+      document.getElementById('report-modal').style.display = 'none';
+      document.getElementById('main-btns').style.display = 'flex';
+    }
+
+    function sendReport() {
+      const msg = document.getElementById('user-msg').value;
+      if (window.browserAPI && window.browserAPI.reportBug) {
+        window.browserAPI.reportBug({
+          url: targetUrl || window.location.href,
+          code: errCode || 'UNKNOWN',
+          desc: errDesc || 'No description',
+          message: msg
+        });
+      }
+      
+      document.getElementById('report-modal').innerHTML = `<div style="text-align:center; color:#22c55e;"><i class="ph-fill ph-check-circle" style="font-size:40px; margin-bottom:10px;"></i><br>${t.errorSent}</div>`;
+      setTimeout(hideReport, 3000);
+    }
+
+    // --- SNAKE MINIGAME ---
+    let gameInterval;
+    let canvas, ctx;
+    const gridSize = 20;
+    let snake = [];
+    let food = {};
+    let dx = gridSize;
+    let dy = 0;
+    let score = 0;
+
+    function startMinigame() {
+      document.getElementById('title').style.display = 'none';
+      document.getElementById('desc-container').style.display = 'none';
+      document.querySelector('.error-code').style.display = 'none';
+      document.getElementById('main-btns').style.display = 'none';
+      document.getElementById('report-modal').style.display = 'none';
+      document.getElementById('minigame-container').style.display = 'block';
+
+      canvas = document.getElementById('gameCanvas');
+      ctx = canvas.getContext('2d');
+      
+      snake = [ {x: 160, y: 160}, {x: 140, y: 160}, {x: 120, y: 160} ];
+      dx = gridSize;
+      dy = 0;
+      score = 0;
+      updateScore();
+      spawnFood();
+
+      document.addEventListener('keydown', changeDirection);
+      if (gameInterval) clearInterval(gameInterval);
+      gameInterval = setInterval(main, 100);
+    }
+
+    function stopMinigame() {
+      clearInterval(gameInterval);
+      document.removeEventListener('keydown', changeDirection);
+      document.getElementById('minigame-container').style.display = 'none';
+      
+      document.getElementById('title').style.display = 'block';
+      document.getElementById('desc-container').style.display = 'block';
+      document.querySelector('.error-code').style.display = 'inline-block';
+      document.getElementById('main-btns').style.display = 'flex';
+    }
+
+    function main() {
+      if (hasGameEnded()) {
+        ctx.fillStyle = "rgba(0,0,0,0.7)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "white";
+        ctx.font = "24px Outfit";
+        ctx.textAlign = "center";
+        ctx.fillText(t.errorGameOver, canvas.width/2, canvas.height/2 - 15);
+        ctx.font = "16px Outfit";
+        ctx.fillText(t.errorRestart, canvas.width/2, canvas.height/2 + 15);
+        clearInterval(gameInterval);
+        return;
+      }
+
+      clearCanvas();
+      drawFood();
+      advanceSnake();
+      drawSnake();
+    }
+
+    function clearCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawSnake() {
+      snake.forEach((part, index) => {
+        ctx.fillStyle = index === 0 ? '#6366f1' : '#a5b4fc';
+        ctx.strokeStyle = '#0f172a';
+        ctx.fillRect(part.x, part.y, gridSize, gridSize);
+        ctx.strokeRect(part.x, part.y, gridSize, gridSize);
+      });
+    }
+
+    function advanceSnake() {
+      const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+      snake.unshift(head);
+
+      if (head.x === food.x && head.y === food.y) {
+        score += 10;
+        updateScore();
+        spawnFood();
+      } else {
+        snake.pop();
+      }
+    }
+
+    function drawFood() {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(food.x + gridSize/2, food.y + gridSize/2, gridSize/2 - 2, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+
+    function randomTen(min, max) {
+      return Math.round((Math.random() * (max - min) + min) / gridSize) * gridSize;
+    }
+
+    function spawnFood() {
+      food.x = randomTen(0, canvas.width - gridSize);
+      food.y = randomTen(0, canvas.height - gridSize);
+      snake.forEach(function isFoodOnSnake(part) {
+        if (part.x == food.x && part.y == food.y) spawnFood();
+      });
+    }
+
+    function hasGameEnded() {
+      for (let i = 4; i < snake.length; i++) {
+        if (snake[i].x === snake[0].x && snake[i].y === snake[0].y) return true;
+      }
+      const hitLeftWall = snake[0].x < 0;
+      const hitRightWall = snake[0].x >= canvas.width;
+      const hitToptWall = snake[0].y < 0;
+      const hitBottomWall = snake[0].y >= canvas.height;
+      return hitLeftWall || hitRightWall || hitToptWall || hitBottomWall;
+    }
+
+    function changeDirection(event) {
+      const LEFT_KEY = 37, RIGHT_KEY = 39, UP_KEY = 38, DOWN_KEY = 40;
+      const A_KEY = 65, D_KEY = 68, W_KEY = 87, S_KEY = 83;
+      const SPACE = 32;
+
+      if (event.keyCode === SPACE && hasGameEnded()) {
+        startMinigame();
+        return;
+      }
+
+      const keyPressed = event.keyCode;
+      const goingUp = dy === -gridSize;
+      const goingDown = dy === gridSize;
+      const goingRight = dx === gridSize;
+      const goingLeft = dx === -gridSize;
+
+      if ((keyPressed === LEFT_KEY || keyPressed === A_KEY) && !goingRight) { dx = -gridSize; dy = 0; }
+      if ((keyPressed === UP_KEY || keyPressed === W_KEY) && !goingDown) { dx = 0; dy = -gridSize; }
+      if ((keyPressed === RIGHT_KEY || keyPressed === D_KEY) && !goingLeft) { dx = gridSize; dy = 0; }
+      if ((keyPressed === DOWN_KEY || keyPressed === S_KEY) && !goingUp) { dx = 0; dy = gridSize; }
+    }
+
+    function updateScore() {
+      document.getElementById('score-board').innerText = 'Score: ' + score;
+    }
+  </script>
+</body>
+</html>

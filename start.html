@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Tab</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #050b14; /* Deep dark space color */
+      overflow: hidden;
+      font-family: var(--font-family);
+    }
+    
+    body::before {
+      display: none; /* No glass overlay here */
+    }
+
+    /* Radial gradient overlay for epic feel */
+    .overlay {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at center, transparent 0%, rgba(0,0,0,0.4) 100%);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* Theme-aware Horizontal Stripes (Star Lines) */
+    .stripe-container {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      z-index: -3;
+      pointer-events: none;
+    }
+    .stripe { flex: 1; transition: all 0.5s ease; }
+    /* All stripes unified to match top/bottom/middle */
+    .stripe:nth-child(1), .stripe:nth-child(2), .stripe:nth-child(3), .stripe:nth-child(4), .stripe:nth-child(5) { 
+      background: var(--bg-stripe, #050b14); 
+    }
+
+    #bg-canvas {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      z-index: -2;
+    }
+
+    .search-box {
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 15px 25px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      width: 50%;
+      max-width: 600px;
+      backdrop-filter: blur(30px) saturate(150%);
+      -webkit-backdrop-filter: blur(30px) saturate(150%);
+      box-shadow: 0 15px 50px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.1);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 10;
+    }
+
+    .search-box:focus-within {
+      border-color: rgba(96, 165, 250, 0.6);
+      box-shadow: 0 15px 50px rgba(0,0,0,0.5), 0 0 30px rgba(96, 165, 250, 0.3), inset 0 0 0 1px rgba(96, 165, 250, 0.2);
+      transform: translateY(-3px);
+      background: rgba(15, 23, 42, 0.6);
+    }
+
+    body.neon-mode .search-box:focus-within {
+      border-color: #0f0;
+      box-shadow: 0 10px 40px rgba(0,255,0,0.2), 0 0 20px rgba(0, 255, 0, 0.3), inset 0 0 0 1px rgba(0, 255, 0, 0.2);
+    }
+
+    .search-box input {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 18px;
+      font-family: inherit;
+      width: 100%;
+      outline: none;
+      margin-left: 15px;
+      font-weight: 300;
+      letter-spacing: 0.5px;
+    }
+
+    body.neon-mode .search-box input {
+      text-shadow: var(--neon-glow);
+    }
+
+    h1 {
+      font-size: 5em;
+      margin-bottom: 30px;
+      font-weight: 700;
+      letter-spacing: -2px;
+      color: #fff;
+      text-shadow: 0 0 30px rgba(255,255,255,0.2);
+      z-index: 10;
+    }
+
+    body.neon-mode h1 {
+      text-shadow: var(--neon-glow);
+    }
+
+    .shortcuts {
+      display: flex;
+      gap: 25px;
+      margin-top: 50px;
+      z-index: 10;
+    }
+
+    .shortcut {
+      width: 65px; height: 65px;
+      border-radius: 18px;
+      background: rgba(30, 41, 59, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      text-decoration: none;
+      color: rgba(255,255,255,0.8);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    .shortcut:hover {
+      background: rgba(51, 65, 85, 0.7);
+      transform: translateY(-8px) scale(1.05);
+      color: #fff;
+      border-color: rgba(96, 165, 250, 0.3);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 25px rgba(96, 165, 250, 0.2);
+    }
+
+    body.neon-mode .shortcut:hover {
+      box-shadow: var(--neon-glow);
+      border-color: #0f0;
+      color: #0f0;
+    }
+
+    body.builder-mode .start-interactive {
+      pointer-events: none;
+    }
+    body.builder-mode #builder-panel,
+    body.builder-mode #builder-panel *,
+    body.builder-mode #customize-panel,
+    body.builder-mode #customize-panel *,
+    body.builder-mode #builder-btn,
+    body.builder-mode #customize-btn {
+      pointer-events: auto;
+    }
+
+    /* Dark selects — fix white dropdown on Windows */
+    #builder-panel select,
+    #customize-panel select {
+      display: block;
+      margin-top: 6px;
+      width: 100%;
+      padding: 8px 12px;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 13px;
+      outline: none;
+      box-sizing: border-box;
+      cursor: pointer;
+      color-scheme: dark;
+      appearance: auto;
+    }
+    #builder-panel select:focus,
+    #customize-panel select:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+    }
+    #builder-panel select option,
+    #customize-panel select option {
+      background: #1e293b;
+      color: #e2e8f0;
+    }
+
+    body.neon-mode #builder-panel select,
+    body.neon-mode #customize-panel select {
+      background: #0a0a0a;
+      border-color: rgba(0, 255, 0, 0.35);
+      color: #0f0;
+    }
+    body.neon-mode #builder-panel select option,
+    body.neon-mode #customize-panel select option {
+      background: #000000;
+      color: #0f0;
+    }
+
+    /* Ambient background orbs */
+    .ambient-orbs {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+      display: none;
+    }
+    .ambient-orbs .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.35;
+      animation: orbDrift 18s ease-in-out infinite;
+    }
+    .ambient-orbs .orb-1 {
+      width: 420px; height: 420px;
+      background: rgba(96, 165, 250, 0.45);
+      top: -10%; left: -5%;
+    }
+    .ambient-orbs .orb-2 {
+      width: 360px; height: 360px;
+      background: rgba(139, 92, 246, 0.4);
+      bottom: -15%; right: -8%;
+      animation-delay: -6s;
+    }
+    .ambient-orbs .orb-3 {
+      width: 280px; height: 280px;
+      background: rgba(34, 211, 238, 0.35);
+      top: 40%; left: 55%;
+      animation-delay: -12s;
+    }
+    @keyframes orbDrift {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(40px, -30px) scale(1.08); }
+      66% { transform: translate(-25px, 35px) scale(0.95); }
+    }
+
+    /* Page animations */
+    @keyframes startFadeIn {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes titleFadeIn {
+      from { opacity: 0; transform: translate(-50%, -50%) translateY(28px); }
+      to { opacity: 1; transform: translate(-50%, -50%) translateY(0); }
+    }
+    @keyframes timeFadeIn {
+      from { opacity: 0; transform: translate(-50%, -50%) translateY(20px); }
+      to { opacity: 1; transform: translate(-50%, -50%) translateY(0); }
+    }
+    @keyframes startSlideUp {
+      from { opacity: 0; transform: translateY(48px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes titleFloat {
+      0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+      50% { transform: translate(-50%, -50%) translateY(-14px); }
+    }
+    @keyframes timeFloat {
+      0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+      50% { transform: translate(-50%, -50%) translateY(-10px); }
+    }
+    @keyframes glowPulse {
+      0%, 100% { text-shadow: 0 0 24px rgba(96, 165, 250, 0.25), 0 0 40px rgba(96, 165, 250, 0.1); }
+      50% { text-shadow: 0 0 36px rgba(96, 165, 250, 0.55), 0 0 70px rgba(139, 92, 246, 0.35); }
+    }
+
+    body.anim-entrance #main-title {
+      animation: titleFadeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    body.anim-entrance #time-widget[style*="block"] {
+      animation: timeFadeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.08s backwards;
+    }
+    body.anim-entrance .search-box,
+    body.anim-entrance .shortcuts .shortcut {
+      animation: startFadeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    body.anim-entrance .search-box { animation-delay: 0.12s; }
+    body.anim-entrance .shortcuts .shortcut:nth-child(1) { animation-delay: 0.22s; }
+    body.anim-entrance .shortcuts .shortcut:nth-child(2) { animation-delay: 0.28s; }
+    body.anim-entrance .shortcuts .shortcut:nth-child(3) { animation-delay: 0.34s; }
+    body.anim-entrance .shortcuts .shortcut:nth-child(4) { animation-delay: 0.4s; }
+    body.anim-entrance .shortcuts .shortcut:nth-child(n+5) { animation-delay: 0.46s; }
+
+    body.anim-slide #main-title {
+      animation: titleFadeIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    body.anim-slide .search-box,
+    body.anim-slide .shortcuts {
+      animation: startSlideUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    body.anim-slide .search-box { animation-delay: 0.1s; }
+    body.anim-slide .shortcuts { animation-delay: 0.2s; }
+
+    body.anim-float #main-title { animation: titleFloat 5s ease-in-out infinite; }
+    body.anim-float #time-widget[style*="block"] { animation: timeFloat 5.5s ease-in-out infinite; }
+
+    body.anim-glow #main-title { animation: glowPulse 3s ease-in-out infinite; }
+
+    body.anim-aurora .ambient-orbs { display: block; }
+
+    @media (prefers-reduced-motion: reduce) {
+      body[class*="anim-"] #main-title,
+      body[class*="anim-"] .search-box,
+      body[class*="anim-"] .shortcuts,
+      body[class*="anim-"] .shortcuts .shortcut,
+      body[class*="anim-"] #time-widget,
+      .ambient-orbs .orb { animation: none !important; }
+      .ambient-orbs { display: none !important; }
+    }
+  </style>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <div class="ambient-orbs" id="ambient-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div id="bg-video-container" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -2; overflow: hidden;">
+    <video id="bg-video" autoplay loop muted playsinline style="width: 100%; height: 100%; object-fit: cover; display: none;"></video>
+    <img id="bg-gif" style="width: 100%; height: 100%; object-fit: cover; display: none;">
+  </div>
+  <div class="overlay"></div>
+  
+  <h1 id="main-title" style="
+    cursor: move;
+    user-select: none;
+    position: relative;
+    display: inline-block;
+  ">White</h1>
+  
+  <div class="search-box start-interactive">
+    <i class="ph ph-magnifying-glass" style="font-size: 24px; color: rgba(255,255,255,0.5)"></i>
+    <input type="text" id="search-input" placeholder="Search the web...">
+  </div>
+
+  <div class="shortcuts start-interactive" id="shortcuts-container">
+    <!-- Shortcuts will be rendered here -->
+  </div>
+
+  <!-- Time Widget -->
+  <div id="time-widget" style="
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 48px;
+    font-weight: 300;
+    color: rgba(255,255,255,0.9);
+    z-index: 5;
+    text-shadow: 0 0 30px rgba(96, 165, 250, 0.3);
+    cursor: move;
+    user-select: none;
+    display: none;
+  ">00:00</div>
+
+  <!-- Builder Mode Button -->
+  <button id="builder-btn" style="
+    position: fixed; bottom: 24px; left: 24px;
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.6); font-size: 22px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; backdrop-filter: blur(10px);
+    transition: all 0.3s; z-index: 100;
+  "><i class="ph ph-wrench"></i></button>
+
+  <!-- Builder Mode Panel -->
+  <div id="builder-panel" style="
+    display: none; position: fixed; bottom: 80px; left: 24px;
+    background: rgba(15,20,35,0.85); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 16px; padding: 20px; width: 280px;
+    backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); z-index: 100;
+    box-shadow: 0 25px 70px rgba(0,0,0,0.6), 0 0 40px rgba(96, 165, 250, 0.1);
+  ">
+    <h3 id="builder-panel-title" style="margin: 0 0 16px 0; font-size: 15px; color: #a5b4fc;">Builder Mode</h3>
+    
+    <label style="display:block; margin-bottom:12px; font-size:13px; color:rgba(255,255,255,0.6);">
+      <span id="lbl-builder-title-text">Title Text</span>
+      <input type="text" id="builder-title-text" placeholder="White" style="display:block; margin-top:6px; width:100%; padding:8px 12px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:#fff; font-size:13px; outline:none; box-sizing:border-box;">
+    </label>
+
+    <label style="display:block; margin-bottom:12px; font-size:13px; color:rgba(255,255,255,0.6);">
+      <span id="lbl-builder-title-font">Title Font</span>
+      <select id="builder-title-font">
+        <option value="" data-i18n-opt="fontDefault">Default (theme)</option>
+        <option value="Outfit">Outfit</option>
+        <option value="Fira Code">Fira Code</option>
+        <option value="Roboto">Roboto</option>
+        <option value="Montserrat">Montserrat</option>
+        <option value="Playfair Display">Playfair Display</option>
+        <option value="Bebas Neue">Bebas Neue</option>
+        <option value="Oswald">Oswald</option>
+        <option value="Pacifico">Pacifico</option>
+        <option value="__custom__" data-i18n-opt="fontCustom">Custom...</option>
+      </select>
+      <input type="text" id="builder-title-font-custom" placeholder="Font name (e.g. Arial, Comic Sans)" style="display:none; margin-top:6px; width:100%; padding:8px 12px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:#fff; font-size:13px; outline:none; box-sizing:border-box;">
+    </label>
+
+    <label style="display:block; margin-bottom:12px; font-size:13px; color:rgba(255,255,255,0.6);">
+      <span id="lbl-builder-title-weight">Title Weight</span>
+      <select id="builder-title-weight">
+        <option value="" data-i18n-opt="weightDefault">Default</option>
+        <option value="300" data-i18n-opt="weightThin">Thin</option>
+        <option value="400" data-i18n-opt="weightNormal">Regular</option>
+        <option value="500" data-i18n-opt="weightMedium">Medium</option>
+        <option value="600" data-i18n-opt="weightSemibold">Semi-bold</option>
+        <option value="700" data-i18n-opt="weightBold">Bold</option>
+      </select>
+    </label>
+    
+    <label style="display:flex; align-items:center; gap:8px; margin-bottom:16px; font-size:13px; color:rgba(255,255,255,0.6); cursor:pointer;">
+      <input type="checkbox" id="builder-show-time" style="accent-color:#6366f1;">
+      <span id="lbl-builder-show-time">Show Time Widget</span>
+    </label>
+    
+    <label style="display:flex; align-items:center; gap:8px; margin-bottom:16px; font-size:13px; color:rgba(255,255,255,0.6); cursor:pointer;">
+      <input type="checkbox" id="builder-show-seconds" style="accent-color:#6366f1;">
+      <span id="lbl-builder-show-seconds">Show Seconds</span>
+    </label>
+
+    <label style="display:block; margin-bottom:12px; font-size:13px; color:rgba(255,255,255,0.6);">
+      <span id="lbl-builder-time-font">Clock Font</span>
+      <select id="builder-time-font">
+        <option value="" data-i18n-opt="fontDefault">Default (theme)</option>
+        <option value="Outfit">Outfit</option>
+        <option value="Fira Code">Fira Code</option>
+        <option value="Roboto">Roboto</option>
+        <option value="Montserrat">Montserrat</option>
+        <option value="Playfair Display">Playfair Display</option>
+        <option value="Bebas Neue">Bebas Neue</option>
+        <option value="Oswald">Oswald</option>
+        <option value="Pacifico">Pacifico</option>
+        <option value="__custom__" data-i18n-opt="fontCustom">Custom...</option>
+      </select>
+      <input type="text" id="builder-time-font-custom" placeholder="Font name (e.g. Arial, Segoe UI)" style="display:none; margin-top:6px; width:100%; padding:8px 12px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:#fff; font-size:13px; outline:none; box-sizing:border-box;">
+    </label>
+
+    <label style="display:block; margin-bottom:12px; font-size:13px; color:rgba(255,255,255,0.6);">
+      <span id="lbl-builder-time-weight">Clock Weight</span>
+      <select id="builder-time-weight">
+        <option value="" data-i18n-opt="weightDefault">Default</option>
+        <option value="300" data-i18n-opt="weightThin">Thin</option>
+        <option value="400" data-i18n-opt="weightNormal">Regular</option>
+        <option value="500" data-i18n-opt="weightMedium">Medium</option>
+        <option value="600" data-i18n-opt="weightSemibold">Semi-bold</option>
+        <option value="700" data-i18n-opt="weightBold">Bold</option>
+      </select>
+    </label>
+
+    <button id="builder-save-btn" style="
+      width:100%; padding:10px; background:#6366f1; color:white; border:none;
+      border-radius:10px; font-size:14px; font-weight:600; cursor:pointer;
+      transition: background 0.2s;
+    ">Save Layout</button>
+  </div>
+
+  <!-- Pencil customize button -->
+  <button id="customize-btn" style="
+    position: fixed; bottom: 24px; right: 24px;
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.6); font-size: 22px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; backdrop-filter: blur(10px);
+    transition: all 0.3s; z-index: 100;
+  "><i class="ph ph-pencil-simple"></i></button>
+
+  <!-- Customize Panel (hidden) -->
+  <div id="customize-panel" style="
+    display: none; position: fixed; bottom: 80px; right: 24px;
+    background: rgba(15,20,35,0.85); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 16px; padding: 20px; width: 280px;
+    backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); z-index: 100;
+    box-shadow: 0 25px 70px rgba(0,0,0,0.6), 0 0 40px rgba(96, 165, 250, 0.1);
+  ">
+    <h3 id="customize-panel-title" style="margin: 0 0 16px 0; font-size: 15px; color: #a5b4fc;">Customize Start Page</h3>
+    <label style="display:block; margin-bottom:12px; font-size:13px; color:rgba(255,255,255,0.6);">
+      <span id="lbl-start-bg-color">Background Color</span>
+      <input type="color" id="start-bg-color" value="#050b14" style="display:block; margin-top:6px; width:100%; height:36px; border:none; border-radius:8px; cursor:pointer;">
+    </label>
+    <label style="display:block; margin-bottom:12px; font-size:13px; color:rgba(255,255,255,0.6);">
+      <span id="lbl-start-bg-url">Background URL (Image, GIF, or Video)</span>
+      <input type="text" id="start-bg-url" placeholder="https://... (jpg, png, gif, mp4, webm)" style="display:block; margin-top:6px; width:100%; padding:8px 12px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:#fff; font-size:13px; outline:none; box-sizing:border-box;">
+    </label>
+    <label style="display:block; margin-bottom:12px; font-size:13px; color:rgba(255,255,255,0.6);">
+      <span id="lbl-start-animation">Page Animation</span>
+      <select id="start-page-animation">
+        <option value="entrance" data-i18n-opt="animEntrance">Entrance (fade in)</option>
+        <option value="slide" data-i18n-opt="animSlide">Slide up</option>
+        <option value="float" data-i18n-opt="animFloat">Floating</option>
+        <option value="glow" data-i18n-opt="animGlow">Glowing pulse</option>
+        <option value="aurora" data-i18n-opt="animAurora">Aurora orbs</option>
+        <option value="none" data-i18n-opt="animNone">None</option>
+      </select>
+    </label>
+    <label style="display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:13px; color:rgba(255,255,255,0.6); cursor:pointer;">
+      <input type="checkbox" id="start-show-particles" style="accent-color:#6366f1;">
+      <span id="lbl-start-particles">Show particles animation</span>
+    </label>
+    <!-- Shortcuts Editor -->
+    <div style="border-top: 1px solid rgba(255,255,255,0.1); margin: 16px 0; padding-top: 16px;">
+      <h4 id="lbl-shortcuts" style="margin: 0 0 12px 0; font-size: 13px; color: rgba(255,255,255,0.6);">Shortcuts</h4>
+      <div id="shortcuts-editor-list" style="max-height: 150px; overflow-y: auto; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;">
+        <!-- Shortcut editor items -->
+      </div>
+      
+      <div id="add-shortcut-form" style="display: none; flex-direction: column; gap: 8px; margin-bottom: 12px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 8px;">
+        <input type="text" id="new-shortcut-url" placeholder="URL (https://...)" style="width: 100%; padding: 6px 10px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: #fff; font-size: 12px; outline: none; box-sizing: border-box;">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;" id="icon-picker">
+          <button class="icon-option active" data-icon="ph ph-globe"><i class="ph ph-globe"></i></button>
+          <button class="icon-option" data-icon="ph ph-github-logo"><i class="ph ph-github-logo"></i></button>
+          <button class="icon-option" data-icon="ph ph-youtube-logo"><i class="ph ph-youtube-logo"></i></button>
+          <button class="icon-option" data-icon="ph ph-reddit-logo"><i class="ph ph-reddit-logo"></i></button>
+          <button class="icon-option" data-icon="ph ph-twitter-logo"><i class="ph ph-twitter-logo"></i></button>
+          <button class="icon-option" data-icon="ph ph-instagram-logo"><i class="ph ph-instagram-logo"></i></button>
+          <button class="icon-option" data-icon="ph ph-facebook-logo"><i class="ph ph-facebook-logo"></i></button>
+          <button class="icon-option" data-icon="ph ph-discord-logo"><i class="ph ph-discord-logo"></i></button>
+          <button class="icon-option" data-icon="ph ph-telegram-logo"><i class="ph ph-telegram-logo"></i></button>
+          <button class="icon-option" data-icon="ph ph-twitch-logo"><i class="ph ph-twitch-logo"></i></button>
+        </div>
+        <button id="confirm-add-btn" style="padding: 6px; background: #6366f1; color: white; border: none; border-radius: 6px; font-size: 12px; cursor: pointer;">Add</button>
+      </div>
+      
+      <button id="show-add-form-btn" style="width: 100%; padding: 8px; background: rgba(255,255,255,0.08); color: white; border: 1px dashed rgba(255,255,255,0.2); border-radius: 8px; font-size: 12px; cursor: pointer; transition: all 0.2s;">+ Add Shortcut</button>
+    </div>
+
+    <button id="start-save-btn" style="
+      width:100%; padding:10px; background:#6366f1; color:white; border:none;
+      border-radius:10px; font-size:14px; font-weight:600; cursor:pointer;
+      transition: background 0.2s;
+    ">Apply</button>
+  </div>
+
+  <style>
+    .icon-option {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: white;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .icon-option:hover { background: rgba(255,255,255,0.15); }
+    .icon-option.active { background: #6366f1; border-color: #6366f1; }
+    
+    .shortcut-editor-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px;
+    }
+    .shortcut-editor-item span {
+      flex-grow: 1;
+      font-size: 12px;
+      color: rgba(255,255,255,0.8);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .delete-shortcut-btn {
+      color: #ef4444;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+    }
+  </style>
+
+  <script src="translations.js"></script>
+  <script>
+    function getLangPack() {
+      const savedSettings = JSON.parse(localStorage.getItem('white_settings') || '{}');
+      const lang = savedSettings.lang || 'en';
+      return (window.translations && window.translations[lang]) || window.translations.en;
+    }
+
+    function translateSelectOptions(selectEl, t) {
+      if (!selectEl) return;
+      selectEl.querySelectorAll('option[data-i18n-opt]').forEach(opt => {
+        const key = opt.getAttribute('data-i18n-opt');
+        if (t[key]) opt.textContent = t[key];
+      });
+    }
+
+    function applyStartPageI18n() {
+      try {
+        const t = getLangPack();
+        document.documentElement.lang = (JSON.parse(localStorage.getItem('white_settings') || '{}')).lang || 'en';
+
+        const searchInput = document.getElementById('search-input');
+        if (searchInput) searchInput.placeholder = t.searchStart;
+
+        const setText = (id, key) => {
+          const el = document.getElementById(id);
+          if (el && t[key]) el.textContent = t[key];
+        };
+        setText('customize-panel-title', 'customizeStart');
+        setText('lbl-start-bg-color', 'bgColor');
+        setText('lbl-start-bg-url', 'bgUrlFull');
+        setText('lbl-start-animation', 'pageAnimation');
+        setText('lbl-start-particles', 'showParticles');
+        setText('lbl-shortcuts', 'shortcutsLabel');
+        setText('builder-panel-title', 'builderMode');
+        setText('lbl-builder-title-text', 'builderTitleText');
+        setText('lbl-builder-title-font', 'builderTitleFont');
+        setText('lbl-builder-title-weight', 'builderTitleWeight');
+        setText('lbl-builder-show-time', 'builderShowTime');
+        setText('lbl-builder-show-seconds', 'builderShowSeconds');
+        setText('lbl-builder-time-font', 'builderClockFont');
+        setText('lbl-builder-time-weight', 'builderClockWeight');
+
+        const bgUrl = document.getElementById('start-bg-url');
+        if (bgUrl) bgUrl.placeholder = t.bgUrlPlaceholder;
+        const titleCustom = document.getElementById('builder-title-font-custom');
+        if (titleCustom) titleCustom.placeholder = t.fontCustomPlaceholder;
+        const timeCustom = document.getElementById('builder-time-font-custom');
+        if (timeCustom) timeCustom.placeholder = t.fontCustomPlaceholder;
+        const shortcutUrl = document.getElementById('new-shortcut-url');
+        if (shortcutUrl) shortcutUrl.placeholder = t.shortcutUrlPlaceholder;
+
+        const saveStart = document.getElementById('start-save-btn');
+        if (saveStart) saveStart.textContent = t.apply;
+        const saveBuilder = document.getElementById('builder-save-btn');
+        if (saveBuilder) saveBuilder.textContent = t.builderSaveLayout;
+        const addShortcutBtn = document.getElementById('show-add-form-btn');
+        if (addShortcutBtn) addShortcutBtn.textContent = t.addShortcut;
+        const confirmAdd = document.getElementById('confirm-add-btn');
+        if (confirmAdd) confirmAdd.textContent = t.addBtn;
+
+        ['builder-title-font', 'builder-time-font', 'builder-title-weight', 'builder-time-weight', 'start-page-animation'].forEach(id => {
+          translateSelectOptions(document.getElementById(id), t);
+        });
+      } catch (e) {
+        console.error('Translation error in start.html:', e);
+      }
+    }
+
+    applyStartPageI18n();
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'white_settings') applyStartPageI18n();
+    });
+
+    // --- Page animation ---
+    function applyPageAnimation(mode) {
+      const anim = mode || 'entrance';
+      document.body.classList.remove('anim-none', 'anim-entrance', 'anim-float', 'anim-glow', 'anim-aurora', 'anim-slide');
+      if (anim !== 'none') document.body.classList.add('anim-' + anim);
+      const orbs = document.getElementById('ambient-orbs');
+      if (orbs) orbs.style.display = anim === 'aurora' ? 'block' : 'none';
+    }
+
+    // --- Floating particles ---
+    let particlesRunning = false;
+    let particlesAnimId = null;
+
+    function startParticles() {
+      const canvas = document.getElementById('bg-canvas');
+      if (!canvas || particlesRunning) return;
+      const ctx = canvas.getContext('2d');
+      particlesRunning = true;
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      const particles = Array.from({ length: 55 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2 + 0.5,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35,
+        a: Math.random() * 0.4 + 0.15
+      }));
+
+      function draw() {
+        if (!particlesRunning) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0) p.x = canvas.width;
+          if (p.x > canvas.width) p.x = 0;
+          if (p.y < 0) p.y = canvas.height;
+          if (p.y > canvas.height) p.y = 0;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(147, 197, 253, ${p.a})`;
+          ctx.fill();
+        });
+        particlesAnimId = requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    function stopParticles() {
+      particlesRunning = false;
+      if (particlesAnimId) cancelAnimationFrame(particlesAnimId);
+      const canvas = document.getElementById('bg-canvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function applyParticles(enabled) {
+      if (enabled) startParticles();
+      else stopParticles();
+    }
+
+    // --- Neon Mode: read from localStorage on load ---
+    if (localStorage.getItem('neonMode') === 'true') {
+      document.body.classList.add('neon-mode');
+    }
+
+    // --- Search engine from settings ---
+    function getSearchUrl(query) {
+      const saved = JSON.parse(localStorage.getItem('white_settings') || '{}');
+      const engine = saved.searchEngine || 'google';
+      const map = {
+        google: 'https://www.google.com/search?q=' + encodeURIComponent(query),
+        bing: 'https://www.bing.com/search?q=' + encodeURIComponent(query),
+        yandex: 'https://yandex.ru/search/?text=' + encodeURIComponent(query),
+        duckduckgo: 'https://duckduckgo.com/?q=' + encodeURIComponent(query)
+      };
+      return map[engine] || map.google;
+    }
+
+    document.getElementById('search-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const query = e.target.value.trim();
+        if (query) {
+          window.location.href = getSearchUrl(query);
+        }
+      }
+    });
+
+    // --- Shortcut Logic ---
+    let shortcuts = JSON.parse(localStorage.getItem('start_shortcuts') || JSON.stringify([
+      { url: 'https://github.com', icon: 'ph ph-github-logo' },
+      { url: 'https://youtube.com', icon: 'ph ph-youtube-logo' },
+      { url: 'https://reddit.com', icon: 'ph ph-reddit-logo' },
+      { url: 'https://twitter.com', icon: 'ph ph-twitter-logo' }
+    ]));
+
+    function renderShortcuts() {
+      const container = document.getElementById('shortcuts-container');
+      const editorList = document.getElementById('shortcuts-editor-list');
+      
+      container.innerHTML = '';
+      editorList.innerHTML = '';
+      
+      shortcuts.forEach((s, index) => {
+        // Main view
+        const a = document.createElement('a');
+        a.href = s.url;
+        a.className = 'shortcut';
+        a.innerHTML = `<i class="${s.icon}"></i>`;
+        container.appendChild(a);
+        
+        // Editor view
+        const div = document.createElement('div');
+        div.className = 'shortcut-editor-item';
+        div.innerHTML = `
+          <i class="${s.icon}" style="color: #6366f1;"></i>
+          <span>${s.url.replace('https://', '').replace('http://', '')}</span>
+          <button class="delete-shortcut-btn" data-index="${index}"><i class="ph ph-trash"></i></button>
+        `;
+        editorList.appendChild(div);
+      });
+      
+      // Delete listeners
+      document.querySelectorAll('.delete-shortcut-btn').forEach(btn => {
+        btn.onclick = (e) => {
+          const index = parseInt(e.currentTarget.dataset.index);
+          shortcuts.splice(index, 1);
+          saveAndRender();
+        };
+      });
+    }
+
+    function saveAndRender() {
+      localStorage.setItem('start_shortcuts', JSON.stringify(shortcuts));
+      renderShortcuts();
+    }
+
+    // Add Shortcut form logic
+    let selectedIcon = 'ph ph-globe';
+    const iconOptions = document.querySelectorAll('.icon-option');
+    iconOptions.forEach(opt => {
+      opt.onclick = () => {
+        iconOptions.forEach(o => o.classList.remove('active'));
+        opt.classList.add('active');
+        selectedIcon = opt.dataset.icon;
+      };
+    });
+
+    const showAddFormBtn = document.getElementById('show-add-form-btn');
+    const addForm = document.getElementById('add-shortcut-form');
+    showAddFormBtn.onclick = () => {
+      addForm.style.display = addForm.style.display === 'none' ? 'flex' : 'none';
+      showAddFormBtn.innerText = addForm.style.display === 'none' ? '+ Add Shortcut' : 'Cancel';
+    };
+
+    document.getElementById('confirm-add-btn').onclick = () => {
+      const urlInput = document.getElementById('new-shortcut-url');
+      let url = urlInput.value.trim();
+      if (!url) return;
+      if (!url.startsWith('http')) url = 'https://' + url;
+      
+      shortcuts.push({ url, icon: selectedIcon });
+      urlInput.value = '';
+      addForm.style.display = 'none';
+      showAddFormBtn.innerText = '+ Add Shortcut';
+      saveAndRender();
+    };
+
+    // Initial render
+    renderShortcuts();
+
+    // --- Customize Panel ---
+    const customizeBtn = document.getElementById('customize-btn');
+    const customizePanel = document.getElementById('customize-panel');
+    let panelOpen = false;
+
+    customizeBtn.addEventListener('click', () => {
+      panelOpen = !panelOpen;
+      customizePanel.style.display = panelOpen ? 'block' : 'none';
+      customizeBtn.style.background = panelOpen ? 'rgba(99,102,241,0.3)' : 'rgba(255,255,255,0.08)';
+      customizeBtn.style.color = panelOpen ? '#a5b4fc' : 'rgba(255,255,255,0.6)';
+    });
+
+    // Load saved start page customization
+    const startConfig = JSON.parse(localStorage.getItem('start_config') || '{}');
+    if (startConfig.bgColor) {
+      document.body.style.background = startConfig.bgColor;
+      document.getElementById('start-bg-color').value = startConfig.bgColor;
+    }
+    if (startConfig.bgUrl) {
+      document.getElementById('start-bg-url').value = startConfig.bgUrl;
+      applyBackground(startConfig.bgUrl);
+    }
+    const animSelect = document.getElementById('start-page-animation');
+    if (animSelect) {
+      animSelect.value = startConfig.pageAnimation || 'entrance';
+      applyPageAnimation(animSelect.value);
+      animSelect.addEventListener('change', (e) => applyPageAnimation(e.target.value));
+    } else {
+      applyPageAnimation('entrance');
+    }
+    const particlesCheck = document.getElementById('start-show-particles');
+    if (particlesCheck) {
+      particlesCheck.checked = !!startConfig.showParticles;
+      applyParticles(particlesCheck.checked);
+      particlesCheck.addEventListener('change', (e) => applyParticles(e.target.checked));
+    }
+
+    function applyBackground(url) {
+      if (!url) {
+        document.getElementById('bg-gif').style.display = 'none';
+        document.getElementById('bg-video').style.display = 'none';
+        document.getElementById('bg-gif').src = '';
+        document.getElementById('bg-video').src = '';
+        return;
+      }
+
+      // Detect if video or image/GIF
+      const videoExtensions = ['.mp4', '.webm', '.mov', '.avi'];
+      const isVideo = videoExtensions.some(ext => url.toLowerCase().includes(ext));
+
+      if (isVideo) {
+        const bgVideo = document.getElementById('bg-video');
+        const bgGif = document.getElementById('bg-gif');
+        bgVideo.src = url;
+        bgVideo.style.display = 'block';
+        bgGif.style.display = 'none';
+        bgGif.src = '';
+      } else {
+        const bgGif = document.getElementById('bg-gif');
+        const bgVideo = document.getElementById('bg-video');
+        bgGif.src = url;
+        bgGif.style.display = 'block';
+        bgVideo.style.display = 'none';
+        bgVideo.src = '';
+      }
+    }
+
+    // Apply global theme colors to start page
+    function applyThemeToStart() {
+      const saved = JSON.parse(localStorage.getItem('white_settings') || '{}');
+      const themeColor = saved.themeColor || '#0a0e1a';
+      const startCfg = JSON.parse(localStorage.getItem('start_config') || '{}');
+      
+      // Math as requested: Bg -20%, Stripes -30%, Dark Stripes -40%
+      const bg = adjustBrightness(themeColor, -20);
+      const s1 = adjustBrightness(themeColor, -30);
+      
+      document.body.style.background = startCfg.bgColor || bg;
+      document.documentElement.style.setProperty('--bg-stripe', s1);
+      
+      const contrastText = getContrastColor(bg);
+      document.body.style.color = contrastText;
+      document.querySelector('h1').style.color = contrastText;
+      
+      // Icons/Buttons +50%, Letters +35%
+      const iconBtnColor = adjustBrightness(themeColor, 50);
+      
+      document.documentElement.style.setProperty('--accent-color', iconBtnColor);
+      document.querySelector('.search-box i').style.color = iconBtnColor;
+    }
+
+    function adjustBrightness(hex, percent) {
+      try {
+        hex = hex.replace(/^#/, '');
+        if (hex.length === 3) hex = hex.split('').map(s => s + s).join('');
+        let r = parseInt(hex.substring(0, 2), 16);
+        let g = parseInt(hex.substring(2, 4), 16);
+        let b = parseInt(hex.substring(4, 6), 16);
+        const factor = 1 + (percent / 100);
+        r = Math.max(0, Math.min(255, Math.floor(r * factor)));
+        g = Math.max(0, Math.min(255, Math.floor(g * factor)));
+        b = Math.max(0, Math.min(255, Math.floor(b * factor)));
+        return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+      } catch (e) { return hex; }
+    }
+
+    function getContrastColor(hex) {
+      hex = hex.replace(/^#/, '');
+      if (hex.length === 3) hex = hex.split('').map(s => s + s).join('');
+      const r = parseInt(hex.substring(0, 2), 16);
+      const g = parseInt(hex.substring(2, 4), 16);
+      const b = parseInt(hex.substring(4, 6), 16);
+      const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+      return (yiq >= 128) ? '#1a1a2e' : '#ffffff';
+    }
+
+    applyThemeToStart();
+    window.addEventListener('storage', (e) => { if (e.key === 'white_settings') applyThemeToStart(); });
+
+    document.getElementById('start-save-btn').addEventListener('click', () => {
+      const bgColor = document.getElementById('start-bg-color').value;
+      const bgUrl = document.getElementById('start-bg-url').value.trim();
+      const pageAnimation = document.getElementById('start-page-animation')?.value || 'entrance';
+      const showParticles = document.getElementById('start-show-particles')?.checked || false;
+
+      const config = { bgColor, bgUrl, pageAnimation, showParticles };
+      localStorage.setItem('start_config', JSON.stringify(config));
+
+      applyPageAnimation(pageAnimation);
+      applyParticles(showParticles);
+
+      // Apply immediately
+      document.body.style.background = bgColor;
+      applyBackground(bgUrl);
+
+      // Hide panel
+      panelOpen = false;
+      customizePanel.style.display = 'none';
+      customizeBtn.style.background = 'rgba(255,255,255,0.08)';
+      customizeBtn.style.color = 'rgba(255,255,255,0.6)';
+    });
+
+    // --- Neon Mode UI Update ---
+    function updateNeonUI() {
+      const isNeon = document.body.classList.contains('neon-mode');
+      const neonAccent = (JSON.parse(localStorage.getItem('white_settings') || '{}')).neonColor || '#0f0';
+      const accent = window.neonAccent || neonAccent;
+      
+      if (isNeon) {
+        document.body.style.setProperty('--accent-color', accent);
+        document.querySelector('h1').style.color = accent;
+        document.querySelector('h1').style.textShadow = `0 0 20px ${accent}80`;
+        document.querySelector('.search-box').style.borderColor = accent;
+        document.querySelector('.search-box i').style.color = accent;
+        document.querySelectorAll('.shortcut').forEach(s => {
+          s.style.color = accent;
+          s.style.borderColor = `${accent}33`;
+        });
+      } else {
+        document.body.style.removeProperty('--accent-color');
+        document.querySelector('h1').style.color = '';
+        document.querySelector('h1').style.textShadow = '';
+        document.querySelector('.search-box').style.borderColor = '';
+        document.querySelector('.search-box i').style.color = '';
+        document.querySelectorAll('.shortcut').forEach(s => {
+          s.style.color = '';
+          s.style.borderColor = '';
+        });
+      }
+    }
+    
+    // Update neon UI on mode change
+    const observer = new MutationObserver(() => updateNeonUI());
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    updateNeonUI();
+
+    // --- Builder Mode ---
+    let builderModeActive = false;
+    const builderBtn = document.getElementById('builder-btn');
+    const builderPanel = document.getElementById('builder-panel');
+    const mainTitle = document.getElementById('main-title');
+    const timeWidget = document.getElementById('time-widget');
+
+    function loadGoogleFont(name) {
+      const trimmed = (name || '').trim();
+      if (!trimmed) return;
+      const family = trimmed.replace(/\s+/g, '+');
+      const id = 'gf-' + family.toLowerCase();
+      if (document.getElementById(id)) return;
+      const link = document.createElement('link');
+      link.id = id;
+      link.rel = 'stylesheet';
+      link.href = `https://fonts.googleapis.com/css2?family=${family}:wght@300;400;500;600;700&display=swap`;
+      document.head.appendChild(link);
+    }
+
+    function applyElementFont(element, fontName) {
+      if (!fontName) {
+        element.style.fontFamily = '';
+        return;
+      }
+      loadGoogleFont(fontName);
+      element.style.fontFamily = `'${fontName}', sans-serif`;
+    }
+
+    function applyElementFontWeight(element, weight) {
+      element.style.fontWeight = weight ? String(weight) : '';
+    }
+
+    function setFontControls(selectId, customId, savedFont) {
+      const select = document.getElementById(selectId);
+      const custom = document.getElementById(customId);
+      if (!savedFont) {
+        select.value = '';
+        custom.style.display = 'none';
+        custom.value = '';
+        return;
+      }
+      const preset = [...select.options].some(o => o.value === savedFont);
+      if (preset) {
+        select.value = savedFont;
+        custom.style.display = 'none';
+        custom.value = '';
+      } else {
+        select.value = '__custom__';
+        custom.style.display = 'block';
+        custom.value = savedFont;
+      }
+    }
+
+    function resolveFontFromControls(selectId, customId) {
+      const select = document.getElementById(selectId);
+      const custom = document.getElementById(customId);
+      if (select.value === '__custom__') {
+        const name = custom.value.trim();
+        return name || null;
+      }
+      return select.value || null;
+    }
+
+    function syncCustomFontInput(selectId, customId) {
+      const select = document.getElementById(selectId);
+      const custom = document.getElementById(customId);
+      custom.style.display = select.value === '__custom__' ? 'block' : 'none';
+    }
+
+    // Load saved layout
+    const layoutConfig = JSON.parse(localStorage.getItem('builder_layout') || '{}');
+    if (layoutConfig.titleText) {
+      mainTitle.innerText = layoutConfig.titleText;
+      document.getElementById('builder-title-text').value = layoutConfig.titleText;
+    }
+    if (layoutConfig.titleSize) {
+      mainTitle.style.fontSize = layoutConfig.titleSize + 'px';
+    }
+    if (layoutConfig.titleFont) {
+      setFontControls('builder-title-font', 'builder-title-font-custom', layoutConfig.titleFont);
+      applyElementFont(mainTitle, layoutConfig.titleFont);
+    }
+    if (layoutConfig.titleWeight) {
+      document.getElementById('builder-title-weight').value = layoutConfig.titleWeight;
+      applyElementFontWeight(mainTitle, layoutConfig.titleWeight);
+    }
+    if (layoutConfig.showTime) {
+      timeWidget.style.display = 'block';
+      document.getElementById('builder-show-time').checked = true;
+    }
+    if (layoutConfig.showSeconds) {
+      document.getElementById('builder-show-seconds').checked = true;
+    }
+    if (layoutConfig.timeSize) {
+      timeWidget.style.fontSize = layoutConfig.timeSize + 'px';
+    }
+    if (layoutConfig.timeFont) {
+      setFontControls('builder-time-font', 'builder-time-font-custom', layoutConfig.timeFont);
+      applyElementFont(timeWidget, layoutConfig.timeFont);
+    }
+    if (layoutConfig.timeWeight) {
+      document.getElementById('builder-time-weight').value = layoutConfig.timeWeight;
+      applyElementFontWeight(timeWidget, layoutConfig.timeWeight);
+    }
+    if (layoutConfig.titlePosPercent) {
+      mainTitle.style.position = 'fixed';
+      mainTitle.style.left = layoutConfig.titlePosPercent.x + '%';
+      mainTitle.style.top = layoutConfig.titlePosPercent.y + '%';
+      mainTitle.style.transform = 'translate(-50%, -50%)';
+    } else {
+      // Default center position
+      mainTitle.style.position = 'fixed';
+      mainTitle.style.left = '50%';
+      mainTitle.style.top = '30%';
+      mainTitle.style.transform = 'translate(-50%, -50%)';
+    }
+    if (layoutConfig.timePosPercent) {
+      timeWidget.style.position = 'fixed';
+      timeWidget.style.left = layoutConfig.timePosPercent.x + '%';
+      timeWidget.style.top = layoutConfig.timePosPercent.y + '%';
+      timeWidget.style.transform = 'translate(-50%, -50%)';
+    } else {
+      // Default center position for time widget
+      timeWidget.style.position = 'fixed';
+      timeWidget.style.left = '50%';
+      timeWidget.style.top = '50%';
+      timeWidget.style.transform = 'translate(-50%, -50%)';
+    }
+
+    // Update time widget
+    function updateTime() {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const showSeconds = document.getElementById('builder-show-seconds').checked;
+      if (showSeconds) {
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        timeWidget.innerText = `${hours}:${minutes}:${seconds}`;
+      } else {
+        timeWidget.innerText = `${hours}:${minutes}`;
+      }
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    function setBuilderMode(active) {
+      builderModeActive = active;
+      document.body.classList.toggle('builder-mode', active);
+      builderPanel.style.display = active ? 'block' : 'none';
+      builderBtn.style.background = active ? 'rgba(99,102,241,0.3)' : 'rgba(255,255,255,0.08)';
+      builderBtn.style.color = active ? '#a5b4fc' : 'rgba(255,255,255,0.6)';
+      mainTitle.style.cursor = active ? 'move' : 'default';
+      timeWidget.style.cursor = active ? 'move' : 'default';
+      if (!active) {
+        document.querySelectorAll('.resize-handle').forEach(h => h.remove());
+      }
+    }
+
+    builderBtn.addEventListener('click', () => {
+      setBuilderMode(!builderModeActive);
+    });
+
+    // Draggable elements
+    function makeDraggable(element) {
+      let isDragging = false;
+      let startX, startY, initialX, initialY;
+      let isSelected = false;
+
+      element.addEventListener('mousedown', (e) => {
+        if (!builderModeActive) return;
+        if (e.target.classList.contains('resize-handle')) return; // Don't drag if clicking resize handle
+        
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        
+        const rect = element.getBoundingClientRect();
+        initialX = rect.left;
+        initialY = rect.top;
+        
+        element.style.position = 'fixed';
+        element.style.transform = 'none';
+        element.style.left = initialX + 'px';
+        element.style.top = initialY + 'px';
+        element.style.margin = '0';
+        
+        // Remove resize handles when starting to drag
+        if (isSelected) {
+          removeResizeHandles(element);
+          isSelected = false;
+        }
+      });
+
+      element.addEventListener('click', (e) => {
+        if (!builderModeActive) return;
+        if (e.target.classList.contains('resize-handle')) return;
+        
+        // Toggle selection
+        if (!isSelected) {
+          // Remove handles from other elements
+          document.querySelectorAll('.resize-handle').forEach(h => h.remove());
+          // Add handles to this element
+          addResizeHandles(element);
+          isSelected = true;
+        } else {
+          removeResizeHandles(element);
+          isSelected = false;
+        }
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (!isDragging || !builderModeActive) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        element.style.left = (initialX + dx) + 'px';
+        element.style.top = (initialY + dy) + 'px';
+      });
+
+      document.addEventListener('mouseup', () => {
+        isDragging = false;
+      });
+    }
+
+    function removeResizeHandles(element) {
+      const handles = element.querySelectorAll('.resize-handle');
+      handles.forEach(h => h.remove());
+    }
+
+    makeDraggable(mainTitle);
+    makeDraggable(timeWidget);
+
+    // --- Resize Handles (Photoshop-like) ---
+    function addResizeHandles(element) {
+      // Remove existing handles
+      const existingHandles = element.querySelectorAll('.resize-handle');
+      existingHandles.forEach(h => h.remove());
+
+      if (!builderModeActive) return;
+
+      // Create resize handles
+      const positions = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+
+      positions.forEach(pos => {
+        const handle = document.createElement('div');
+        handle.className = 'resize-handle';
+        handle.dataset.position = pos;
+        handle.style.cssText = `
+          position: absolute;
+          width: 10px;
+          height: 10px;
+          background: rgba(96, 165, 250, 0.8);
+          border: 2px solid white;
+          border-radius: 2px;
+          z-index: 1000;
+          cursor: ${getCursorForPosition(pos)};
+        `;
+
+        // Position handles
+        switch(pos) {
+          case 'nw': handle.style.left = '-5px'; handle.style.top = '-5px'; break;
+          case 'n': handle.style.left = '50%'; handle.style.top = '-5px'; handle.style.transform = 'translateX(-50%)'; break;
+          case 'ne': handle.style.right = '-5px'; handle.style.top = '-5px'; break;
+          case 'e': handle.style.right = '-5px'; handle.style.top = '50%'; handle.style.transform = 'translateY(-50%)'; break;
+          case 'se': handle.style.right = '-5px'; handle.style.bottom = '-5px'; break;
+          case 's': handle.style.left = '50%'; handle.style.bottom = '-5px'; handle.style.transform = 'translateX(-50%)'; break;
+          case 'sw': handle.style.left = '-5px'; handle.style.bottom = '-5px'; break;
+          case 'w': handle.style.left = '-5px'; handle.style.top = '50%'; handle.style.transform = 'translateY(-50%)'; break;
+        }
+
+        element.appendChild(handle);
+
+        // Add resize functionality
+        handle.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          startResize(e, element, pos);
+        });
+      });
+    }
+
+    function getCursorForPosition(pos) {
+      const cursors = {
+        'nw': 'nw-resize',
+        'n': 'n-resize',
+        'ne': 'ne-resize',
+        'e': 'e-resize',
+        'se': 'se-resize',
+        's': 's-resize',
+        'sw': 'sw-resize',
+        'w': 'w-resize'
+      };
+      return cursors[pos];
+    }
+
+    function startResize(e, element, position) {
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const startWidth = element.offsetWidth;
+      const startHeight = element.offsetHeight;
+      const startLeft = element.offsetLeft;
+      const startTop = element.offsetTop;
+      const computedStyle = window.getComputedStyle(element);
+      const startFontSize = parseFloat(computedStyle.fontSize);
+
+      function onMouseMove(e) {
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+
+        // Calculate new dimensions
+        let newWidth = startWidth;
+        let newHeight = startHeight;
+        let newLeft = startLeft;
+        let newTop = startTop;
+        let newFontSize = startFontSize;
+
+        switch(position) {
+          case 'e':
+            newWidth = startWidth + dx;
+            break;
+          case 'w':
+            newWidth = startWidth - dx;
+            newLeft = startLeft + dx;
+            break;
+          case 's':
+            newHeight = startHeight + dy;
+            break;
+          case 'n':
+            newHeight = startHeight - dy;
+            newTop = startTop + dy;
+            break;
+          case 'se':
+            newWidth = startWidth + dx;
+            newHeight = startHeight + dy;
+            break;
+          case 'sw':
+            newWidth = startWidth - dx;
+            newHeight = startHeight + dy;
+            newLeft = startLeft + dx;
+            break;
+          case 'ne':
+            newWidth = startWidth + dx;
+            newHeight = startHeight - dy;
+            newTop = startTop + dy;
+            break;
+          case 'nw':
+            newWidth = startWidth - dx;
+            newHeight = startHeight - dy;
+            newLeft = startLeft + dx;
+            newTop = startTop + dy;
+            break;
+        }
+
+        // Apply minimum size constraints
+        newWidth = Math.max(50, newWidth);
+        newHeight = Math.max(30, newHeight);
+
+        // Calculate new font size based on height change
+        const heightRatio = newHeight / startHeight;
+        newFontSize = Math.max(12, startFontSize * heightRatio);
+
+        // Apply changes
+        element.style.width = newWidth + 'px';
+        element.style.height = newHeight + 'px';
+        element.style.left = newLeft + 'px';
+        element.style.top = newTop + 'px';
+        element.style.fontSize = newFontSize + 'px';
+      }
+
+      function onMouseUp() {
+        document.removeEventListener('mousemove', onMouseMove);
+        document.removeEventListener('mouseup', onMouseUp);
+      }
+
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+    }
+
+    // Builder panel controls
+    document.getElementById('builder-title-text').addEventListener('input', (e) => {
+      mainTitle.innerText = e.target.value;
+    });
+
+    function bindFontControls(selectId, customId, element) {
+      const select = document.getElementById(selectId);
+      const custom = document.getElementById(customId);
+      const apply = () => applyElementFont(element, resolveFontFromControls(selectId, customId));
+      select.addEventListener('change', () => {
+        syncCustomFontInput(selectId, customId);
+        apply();
+      });
+      custom.addEventListener('input', apply);
+    }
+    bindFontControls('builder-title-font', 'builder-title-font-custom', mainTitle);
+    bindFontControls('builder-time-font', 'builder-time-font-custom', timeWidget);
+
+    document.getElementById('builder-title-weight').addEventListener('change', (e) => {
+      applyElementFontWeight(mainTitle, e.target.value);
+    });
+    document.getElementById('builder-time-weight').addEventListener('change', (e) => {
+      applyElementFontWeight(timeWidget, e.target.value);
+    });
+
+    document.getElementById('builder-show-time').addEventListener('change', (e) => {
+      timeWidget.style.display = e.target.checked ? 'block' : 'none';
+    });
+
+    document.getElementById('builder-show-seconds').addEventListener('change', (e) => {
+      updateTime(); // Update time display immediately
+    });
+
+    // Save layout
+    document.getElementById('builder-save-btn').addEventListener('click', () => {
+      const windowWidth = window.innerWidth;
+      const windowHeight = window.innerHeight;
+      
+      const titleRect = mainTitle.getBoundingClientRect();
+      const timeRect = timeWidget.getBoundingClientRect();
+      
+      const titleFontSize = parseFloat(window.getComputedStyle(mainTitle).fontSize);
+      const timeFontSize = parseFloat(window.getComputedStyle(timeWidget).fontSize);
+
+      const layout = {
+        titleText: mainTitle.innerText,
+        titleSize: Math.round(titleFontSize) || undefined,
+        titleFont: resolveFontFromControls('builder-title-font', 'builder-title-font-custom') || undefined,
+        titleWeight: document.getElementById('builder-title-weight').value || undefined,
+        showTime: document.getElementById('builder-show-time').checked,
+        showSeconds: document.getElementById('builder-show-seconds').checked,
+        timeSize: Math.round(timeFontSize) || undefined,
+        timeFont: resolveFontFromControls('builder-time-font', 'builder-time-font-custom') || undefined,
+        timeWeight: document.getElementById('builder-time-weight').value || undefined,
+        titlePosPercent: {
+          x: ((titleRect.left + titleRect.width / 2) / windowWidth) * 100,
+          y: ((titleRect.top + titleRect.height / 2) / windowHeight) * 100
+        },
+        timePosPercent: {
+          x: ((timeRect.left + timeRect.width / 2) / windowWidth) * 100,
+          y: ((timeRect.top + timeRect.height / 2) / windowHeight) * 100
+        }
+      };
+      localStorage.setItem('builder_layout', JSON.stringify(layout));
+      setBuilderMode(false);
+    });
+  </script>
+</body>
+</html>

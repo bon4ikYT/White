@@ -1,0 +1,52 @@
+{
+  "name": "white-browser",
+  "version": "1.0.1",
+  "description": "White — a premium custom web browser",
+  "main": "main.js",
+  "author": "",
+  "license": "ISC",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win",
+    "build:portable": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.white.browser",
+    "productName": "White",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!node_modules/**",
+      "!dist/**",
+      "!.git/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "logo_ext.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "logo_ext.ico",
+      "uninstallerIcon": "logo_ext.ico"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.3",
+    "node-telegram-bot-api": "^0.67.0",
+    "png-to-ico": "^3.0.1"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^26.8.1"
+  }
+}
